@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "liamvinberg/opencode-rate-limit-fallback"
+  ],
+  "mcp": {
+    "autonauts-screen": {
+      "type": "local",
+      "command": [
+        "python",
+        "H:/OPEN CODE WOW CHAT/Autonauts/autonauts_screen_mcp.py"
+      ],
+      "enabled": true,
+      "environment": {
+        "AUTONAUTS_IDLE_SECONDS": "1.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autonauts-agent"
+version = "0.1.0"
+description = "Autonomous AI agent for playing Autonauts"
+readme = "README.md"
+authors = [{name = "Autonauts Agent", email = ""}]
+license = {text = "MIT"}
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+]
+requires-python = ">=3.9"
+dependencies = [
+    "dxcam>=1.0.0",
+    "pydirectinput>=1.0.4",
+    "opencv-python>=4.8.0",
+    "numpy>=1.24.0",
+    "pyyaml>=6.0",
+    "pygetwindow>=0.0.9",
+    "pynput>=1.7.6",
+    "pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "black",
+    "black>=23.0.",
+    "mypy>=1.0.",
+]
+build = [
+    "pyinstaller>=6.0.",
+]
+
+[project.entry-points]
+console_scripts = [
+    "autonauts-agent = autonauts_agent.main:main",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["autonauts_agent*"]
+
+[tool.pyinstaller]
+spec-file = "autonauts_agent.spec"
+
+[tool.black]
+line-length = 100
+target-version = ['py39']
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true

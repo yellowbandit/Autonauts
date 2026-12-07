@@ -1,0 +1,12 @@
+{
+  "$comment": "autonauts-screen only acts on windows whose executable matches an entry below. Add other installs or builds as extra entries.",
+  "version": 1,
+  "windows": [
+    {
+      "name": "Autonauts",
+      "exe": "Autonauts.exe",
+      "title_contains": "Autonauts",
+      "exe_path_contains": null
+    }
+  ]
+}

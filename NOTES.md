@@ -156,3 +156,8 @@ My First Forestry: chop 3 trees, dig 3 soil, plant 3 seeds.
 - Chopping: DONE (TreeStump 70 -> 73 with a Rock).
 - Digging: click ground while holding a Stick -> `state=Shovel`.
 - Planting: clicking ground with a TreeSeed in hand does nothing. Unknown gesture.
+
+### Build UI clarified (`shots/113_buildbtn.jpg`)
+- Clicking the HUD blue-grid button at full-frame (172,1035) opens the **Structure Blueprints** editor; hovering that button shows the tooltip **"[E] = Structure Blueprints"** (so the button and the `E` key are the same mode).
+- In that editor: placed Flooring appears as **solid blue tiles**, while the Crude Workbench appears **translucent** and a bottom-right panel lists its ingredients **Log x2 / Stick x2**. Reading: a ghost is a pending build order that waits for materials; solid = built.
+- Bottom-left card stack in that editor: Crude Workbench (green = selected), Flooring, second workbench variant.

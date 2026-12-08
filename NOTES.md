@@ -124,3 +124,35 @@ Canonical programs:
 
 - 2026-12-06: researched controls + first-hour + bot programming (sources: itch.io beginner guide,
   autonauts.fandom.com, GravyTrain Steam guide). Wrote this file.
+
+## Verified mechanics (bridge-driven bot round)
+
+### Perception (all via bridge/AutonautsBridge, no screenshots)
+- `State` -> player wx/wz, screen sx/sy, energy, action state, hand slots, backpack.
+- `NearP(name, radius)` -> typed object list with world+screen coords and distance.
+- `Player`, `CountP`, `Fields(type)`, `ListTypes(filter)`, `Methods(type)`, `CallOne(type, method)`.
+- `FollowPlayer` -> CameraManager.TrackObject(farmer root). **Call this after any camera drift** or all projections are meaningless.
+
+### Input laws discovered the hard way
+1. **Pickup only works with empty hands.** Holding any item turns LMB into "use tool": stick -> Shovel (digs soil), Rock -> chops trees.
+2. A chopped tree becomes a `TreeStump` and drops a `Log` on the ground nearby (Log count 223 -> 224 confirmed).
+3. `Log` has weight 3 of a 4-slot carry capacity -> **one log + one stick fills the character**.
+4. RMB on ground/hovered object = drop. It does not add to a blueprint.
+5. Walking = repeated clicks on projected ground points ~6 world units apart; the camera follows (sx/sy pinned at 960,540).
+6. Camera can silently detach from the player; `FollowPlayer` fixes it, WASD does not pan.
+
+
+### Building
+- **Pedia (Tab) -> Blueprints tab -> search -> select card does NOT arm a placement ghost.** Verified twice: after closing with Tab or X, clicking ground just walks.
+- **Plan mode (`E`) DOES place blueprints into the world.** Select the chip at the bottom-left (Crude Workbench ~152,968; Flooring ~290,968), click ground, exit with Escape. Blue flooring tiles + a translucent workbench ghost persist in the world (`shots/110_world.jpg`).
+- Clicking those committed ghosts does nothing, and RMB-dropping a log next to one does nothing. **Delivery/build gesture still unknown.**
+
+### Known recipes (read from the in-game recipe bar)
+- Crude Workbench = 2 Log + 2 Stick
+- Crude Axe = Workbench + 1 Rock + 1 Stick (must be crafted AT a workbench)
+
+### Stage 1 objectives (Academy)
+My First Forestry: chop 3 trees, dig 3 soil, plant 3 seeds.
+- Chopping: DONE (TreeStump 70 -> 73 with a Rock).
+- Digging: click ground while holding a Stick -> `state=Shovel`.
+- Planting: clicking ground with a TreeSeed in hand does nothing. Unknown gesture.

@@ -217,14 +217,13 @@ class Actor:
         st = self.state()
         return math.hypot(wx - st["wx"], wz - st["wz"]) <= tol + 3.0
 
-    def pick_near(self, name, radius=600.0, timeout=30.0):
-        """Walk to the nearest instance of name, click it, confirm a carry."""
-        cands = self.near(name, radius)
+    def pick_near(self, name, radius=600.0, timeout=12.0):
+        """Walk to a nearby instance of name, click it, confirm a carry."""
+        before = len(self.state()["hands"])
+        cands = [c for c in self.near(name, radius) if c["dist"] > 2.5][:4]
         if not cands:
             return None
-        t = cands[0]
-        before = len(self.state()["hands"])
-        for _ in range(6):
+        for t in cands:
             st = self.state()
             d = math.hypot(t["wx"] - st["wx"], t["wz"] - st["wz"])
             sx, sy = self.screen(t["wx"], t["wz"])

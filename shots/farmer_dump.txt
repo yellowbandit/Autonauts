@@ -1,2 +1,0 @@
-COUNT 1
-FarmerPlayer|0|<FarmerPlayer#-486116>

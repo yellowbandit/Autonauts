@@ -16,6 +16,9 @@ logs/
 # local screen captures / scratch
 capture*.jpg
 capture*.png
+shots/
+probes/__pycache__/
+*.scratch.py
 
 # editors and OS
 .vscode/

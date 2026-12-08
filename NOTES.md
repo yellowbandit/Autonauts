@@ -1,163 +1,124 @@
-# Autonauts — Agent Memory / Playbook
+# Autonauts — agent memory
 
-Living notes. Everything verified in-game gets marked **[V]**. Everything from guides/wikis gets **[G]**.
-Purpose: this file is the agent's long-term memory so we never re-learn the same thing twice.
+Read in this order: **LAWS** (things the game will not let you do) → **OPEN QUESTIONS** → the rest.
+Full derivations with `file:line` citations live in `COMPREHENSION.md`; the current objective lives in
+`PLAN-next.md`.
 
----
-
-## 0. How we drive the game
-
-- `drive.py` (repo root) is the shell wrapper around `autonauts_mcp`.
-- Coordinate space: **the saved capture image** (`shots/*.jpg`, 1568x882). `shots/state.json` stores the
-  display scale (0.8167) and `drive.py` converts to the 1920x1080 screen frame.
-- Every input call requires the game window focused; `drive.py` focuses it first.
-- Commands: `capture`, `click X Y [left|right] [times]`, `move X Y`, `key NAME [hold_ms]`,
-  `type "text"`, `drag X1 Y1 X2 Y2`, `scroll N`.
-- Crop helper (PIL, works on the 1568x882 capture):
-  `python -c "from PIL import Image; im=Image.open('shots/X.jpg'); im.crop((l,t,r,b)).resize((w,h)).save('shots/crop.png')"`
+Tags: **`[V]`** = verified in this save · **`[G]`** = from the reference library · **`[?]`** = unknown.
 
 ---
 
-## 1. Controls **[G]** (itch.io guide + wiki, cross-checked by playing)
+## LAWS — the game will not let you do these
 
-| Input | Action |
-|---|---|
-| LMB | walk to / pick up / use held item on target |
-| RMB | drop held item, or put it into a structure/storage |
-| WASD | **camera** pan (not the character) |
-| I | inventory / backpack |
-| E | build menu (blueprints) |
-| Tab | Autonautopedia (Academy, Blueprints, ...) |
-| P | planning / Pinned Plans panel |
-| Space | whistle = freeze bots, then click a bot to open its brain |
-| R | rotate blueprint while placing |
-| Delete | build-menu delete mode (trash icon bottom-left) |
-| . and , | cycle items in inventory |
-| Esc | close menus / cancel |
+1. Chop with empty hands. Chopping is *use held item* (`03:133`); an empty click just walks. `[V]`
+2. Dig without a spade-class item (`03:135`–`03:141`). A `Stick` counts as a spade in this build. `[V]` for Stick.
+3. Dig a hole on grass — dig the grass up first, then dig (`07:277`, `03:143`). `[G]`
+4. Plant a seed without a dug hole (`07:277`, `03:143`). `[G]` — this is what the old "seed does nothing" was.
+5. Craft a crude tool in your hands. Crude tools are made *at a Crude Workbench* by delivering ingredients
+   (`03:114`–`03:124`). Stick + Rock does nothing. `[V]`
+6. Pick up when hand weight is full. Hands are 4 weight-slots; `Log`=3, `Stick`=1 in this build. `[V]`
+7. Do anything while the pause overlay is up — every click is swallowed (`09:42`). `[V]`
+8. Finish a blueprint by waiting. Materials must be carried to it (`08:173`). `[V]`
+9. Research with no Research Station (`08:19`), or with no Wuv (`08:30`, `08:152`). `[G]`
+10. Run a bot with no scripted lines, or add a line past its KB budget: 1 KB = 1 line **or** 1 loop
+    (`08:109`). `[G]`
+11. Teach robots with robots (`08:29`, `08:67`). `[G]`
+12. Store a Sign in a crate — it resets and every script bound to its area breaks (`08:254`). `[G]`
+13. Destroy an object anywhere except the Mystical Stone Head (`08:183`). `[G]`
+14. Give a Folk a different need tier than its house: the house tier dictates all other needs (`02:47`). `[G]`
 
-Notes:
-- The HUD icons bottom-left are **not** clickable UI buttons in the usual sense — clicking near them often
-  passes through to the world. Use the keyboard (E, I, Tab, P).
-- Blueprints are ghosts. Place the ghost, then **feed materials**: hold an item, RMB it onto the ghost.
-- Recipe requirements: hover the ghost (or the blueprint in the list) and hover the popup.
+## LAWS — about our tooling
 
----
-
-## 2. First-hour build order **[G]**
-
-1. Pick up a **Stick** (LMB on the stick on the ground).
-2. While holding the stick, LMB a **Stone** on the ground -> popup lets you craft **Crude Axe** or
-   **Crude Shovel**. Craft the axe.
-3. Chop a **tree** with the axe (LMB). Drops 1 **Log** + 0–3 **Tree Seeds**.
-4. Build **Flooring** (E menu) — needs **2 Logs**. Feed them with RMB.
-5. Place **Crude Bench Saw** on the flooring: splits Log into 4 Planks (used with RMB on the saw).
-6. Build **Basic Workbench** on flooring: 2 Logs, 4 Planks, 1 Stone -> unlocks Wooden Axe, Wooden Shovel,
-   bucket (2 planks), bridge, etc.
-7. Build **Worker Assembler** (NOT on flooring) -> make first **Basic Workbot**
-   (4 Planks, 4 Poles, 1 Gear).
-8. Gear comes from a **Wood Router** (5 Planks, 2 Poles, 1 Log, 1 Wooden Axe) — or Crude Workbench
-   makes a **Crude Gear** from 1 Plank.
-9. Teach the bot: Space -> click bot -> **Trade** (give it an axe) -> **Teach** -> record -> LMB tree ->
-   condition **Forever** -> play.
-
-Progression loop after that: automate log production -> seedling tray -> tree replanting -> stone/mining ->
-crafting -> storage/transport, then research/Academy certificates to unlock tiers.
+- Bridge methods with a `string` parameter receive an **empty string** through `mono_runtime_invoke`.
+  Pass `long pName` + `("i64", b._cstr(name))` and unmarshal with `Marshal.PtrToStringAnsi`. `[V]`
+- `mono_runtime_invoke` must get a valid exception out-pointer or any managed exception kills the game. `[V]`
+- Never touch a managed object returned by an invoke on a later call; never pass an unvalidated pointer. `[V]`
+- No persistent worker thread (its stack gets GC-scanned → access violation). `[V]`
+- Game PID changes on every relaunch → always `find_pid()`. `[V]`
+- Never print a raw bridge dump; write it to a file and print counts. `[V]`
+- `bot.boot` verification is `CountP("Plot") > 300`; the menu demo scene has ~32. `[V]`
 
 ---
 
-## 3. Early recipes (fandom wiki, 2019 pages — may drift from current patch)
+## VERIFIED `[V]`
 
-- **Crude Workbench** = 2 Log + 2 Stick. Makes Crude Axe, Crude Spade, Crude Pick, Crude Blade (2 Stone),
-  Crude Gear (1 Plank), Crude Backpack Upgrade (5 Plank + 2 Pole).
-- **Crude Bench Saw** = splits a Log into Planks (1:4).
-- **Basic Workbench** = 2 Log + 4 Plank + 1 Stone -> Wooden tools.
-- **Wooden Axe** = 1 Pole + 1 Plank (at Basic Workbench).
-- **Worker Assembler** -> Basic Workbot = 4 Plank + 4 Pole + 1 Gear.
-- **Tree Seed** planting needs a **dug hole** in **tree soil**.
-- **Bucket** = 2 Planks; equip and LMB water to fill.
-- **Fertiliser**: Fertiliser Storage + dung.
+### Runtime access
+- Mono build (`mono-2.0-bdwgc.dll`), not IL2CPP; class names readable offline from
+  `Autonauts_Data\Managed\Assembly-CSharp.dll`.
+- Injection is a C# assembly built with `csc.exe` and loaded into the game's runtime. Compile to a **new
+  filename** each time — the loaded DLL stays memory-mapped. `bot/bridge.py::_newest_bridge()` picks newest.
+- Bridge surface: `State`, `Player`, `NearP`, `CountP`, `Fields`, `ListTypes`, `Methods`, `CallOne`,
+  `DumpObjects`, `DumpScreen`, `Project`, `GameCam`, `FollowPlayer`.
 
----
+### Perception
+- `State` → `P|wx|wz|sx|sy`, `E|energy`, `S|state`, `C|used|cap|Type+Type`, `I|cap|Type`.
+- `NearP` row = `Type|uid|wx,wz|sx,sy|dist` (5 fields, comma-joined pairs).
+- World→screen projection is exact; the projected point is the object's **base/feet**.
+- `FollowPlayer` (CameraManager.TrackObject on the farmer root) snaps the player to exactly (960, 540).
+  Run it at the start of every session and after long walks. `X` is the human recentre key (`09:41`).
 
-## 4. Bot programming reference **[G]** (GravyTrain Steam guide)
+### Gameplay
+- LMB ground = walk; LMB object = walk + pick up (needs free hand weight).
+- Holding an item turns LMB into use-tool: `Stick` → dig, `Rock` → chop.
+- Chopped tree → `TreeStump` + dropped `Log` (`Log 223 → 224`, `TreeStump 70 → 73`).
+- RMB = drop / deposit (`09:23`). Drops the whole held stack.
+- **Blueprint delivery: RMB onto the blueprint itself** — `Log 0/2 → 1/2` (`docs/shots/115_log_delivered.jpg`).
+- Autonautopedia (Tab) blueprint selection does **not** arm a placement ghost; `E` Edit Mode does.
+- Placed blueprints persist in the world (`docs/shots/110_world.jpg`).
+- World `Koloxlo`, seed 718168114, 6864 BaseClass objects: Grass 1816, TallBoulder 1663, TreePine 708,
+  Bush 585, Plot 400, Stick 390, Weed 235, Log 223, FlowerWild 171, TreeSeed 134, CropWheat 132, Rock 109.
 
-Bot brain UI:
-- Free memory display (each instruction = 1 KB). Upgrades / better bot heads raise it.
-- Code list: built by *recording* your own actions.
-- RMB a line to delete; drag a loop to move its contents; Ctrl+LMB multi-select.
-- **Advance-on-fail checkbox** per instruction: unchecked = bot waits until it can act;
-  checked = the loop is exited and execution continues (poor-man's branching).
-- Conditions for loops: Hands Full / Hands Empty / ? Full / ? Not Full / ? Empty /
-  Held Object Full / Held Object Empty / # of Times / Forever! / Backpack Full / Backpack Empty /
-  Until a shout.
-- Buttons: Record, Pause, Stop, Drop Items, To Me, Add/Remove Loop, Undo, Trash (clear code),
-  Bot Inventory (upgrades), Zone/Structure selector (area = manual, structure or sign).
-
-Canonical programs:
-- **Chopper**: `[loop: find trees to chop until hands empty]` -> when hands empty, go get a new axe.
-- **Digger/Planter**: dig holes -> plant seeds; work until hands empty (tool broke), then re-tool.
-- **Mover**: `Move to <source>; [repeat until hands full] Take from <source>; Move to <dest>;
-  [repeat until hands empty] Add to <dest>`.
-  Faster variant: move once *outside* the loop, loop only the Take/Add.
-- **Recharger (winder)**: move to a zone covering the working area, `[forever] recharge <bot area>`;
-  advance-on-fail lets it skip bots that are full.
-- Group bots into teams (drag from bot list) and name them with a role letter: [H]arvester, [F]orestry,
-  [M]aker, [V]er (mover), [O]verflow, [C]rafter, [R]echarger, [B]uilder.
-- Efficiency: fill hands/backpack before hauling; keep farms dense (7x7 grid with paths); dig holes by
-  hand at first because bot-dig only hits even coordinate pairs.
+### Facts worth their own line
+- `Fields("Log").m_Weight = 3` vs `FarmerCarry.m_TotalCapacity = 4` — contradicts `08:47` ("uses all four").
+  Live value wins; see `COMPREHENSION.md` §7 row 6.
+- Stage 1 Academy tracker: chop 3 / dig 3 / plant 3 (`docs/shots/74_tabtest.jpg`).
 
 ---
 
-## 5. Our current game **[V]**
+## GUIDE `[G]`
 
-- New World -> Settlement mode. Planet `Koloxlo`, seed `718168114`. Tutorial **off**, small planet off,
-  random objects on, bot limit on.
-- Landed at night intro, advanced dialogs, dismissed Settlement Hierarchy overlay and the "Stage 1"
-  intro card, watched the Academy tech tree, opened the HUD.
-- Confirmed: WASD pans camera; LMB click-to-move works; picking up a branch fills hotbar slots.
-- Found a forest east of the landing site with logs/branches and stones on the ground.
-- Placed a **Crude Workbench** blueprint near the landing site and started feeding materials.
+### Controls
+Full cited table: `COMPREHENSION.md` §1. Short version for driving: LMB go/pick/use, RMB drop/deposit,
+WASD pan camera, **X recentre**, Tab Autonautopedia, E Edit Mode, M Move Mode, P Planning, R rotate,
+Q stow, `/` swap with backpack, `,`/`.` cycle, Space whistle, Del stores a finished structure, Esc pauses.
+
+### First hour
+Stick → Crude Axe **at a Crude Workbench** → chop → Flooring (2 Log) → Crude Bench Saw (Log → 4 Planks) →
+Basic Workbench (2 Log + 4 Plank + 1 Stone) → Worker Assembler → Basic Workbot → teach it (`08:173`,
+`03:37`–`03:88`).
+
+### Stage skeleton
+1 Academy tasks → 2 Food/Research Station → 3 Housing + mk1 bots → 4 Clothing/stone → 5 Good tier/toys →
+6 Medicine/water → 7 Books/metal → 8 Art/mansions. Details + citations: `COMPREHENSION.md` §5.
+
+### Bot scripting
+Memory KB, Forever / Until-full / hands-full / Times-N, Exit-if-fail, Sign areas, `Move to` hoisted out of
+the loop, one task per bot. Full model: `COMPREHENSION.md` §6.
 
 ---
 
-## 6. Session log
+## OPEN QUESTIONS
 
-- 2026-12-06: researched controls + first-hour + bot programming (sources: itch.io beginner guide,
-  autonauts.fandom.com, GravyTrain Steam guide). Wrote this file.
+1. `08:47` vs `[V]` log weight — trusting the live value; nothing in `PLAN-next.md` depends on it.
+2. `09:25` "Ctrl + `<key>`" (disengage vehicle / dress a bot) — the key is an image in the scrape. `[?]`
+3. `preconditions.teach` and `preconditions.research` are deliberately hardcoded `False`: bot KB and the
+   Wuv balance are not exposed through the bridge yet.
+4. Which field on a `Workbench` build order holds its material list — to be discovered with
+   `python -m bot.gamedata probe Workbench`, which is what makes `gamedata.pending_materials` work.
+5. `names.txt` (15,678 identifiers) contains no `Recipe`/`Craft`/`Ingredient` identifiers at all, so recipe
+   data is not a named class in Assembly-CSharp; it must be read from live objects instead.
 
-## Verified mechanics (bridge-driven bot round)
+---
 
-### Perception (all via bridge/AutonautsBridge, no screenshots)
-- `State` -> player wx/wz, screen sx/sy, energy, action state, hand slots, backpack.
-- `NearP(name, radius)` -> typed object list with world+screen coords and distance.
-- `Player`, `CountP`, `Fields(type)`, `ListTypes(filter)`, `Methods(type)`, `CallOne(type, method)`.
-- `FollowPlayer` -> CameraManager.TrackObject(farmer root). **Call this after any camera drift** or all projections are meaningless.
+## SESSION LOG
 
-### Input laws discovered the hard way
-1. **Pickup only works with empty hands.** Holding any item turns LMB into "use tool": stick -> Shovel (digs soil), Rock -> chops trees.
-2. A chopped tree becomes a `TreeStump` and drops a `Log` on the ground nearby (Log count 223 -> 224 confirmed).
-3. `Log` has weight 3 of a 4-slot carry capacity -> **one log + one stick fills the character**.
-4. RMB on ground/hovered object = drop. It does not add to a blueprint.
-5. Walking = repeated clicks on projected ground points ~6 world units apart; the camera follows (sx/sy pinned at 960,540).
-6. Camera can silently detach from the player; `FollowPlayer` fixes it, WASD does not pan.
-
-
-### Building
-- **Pedia (Tab) -> Blueprints tab -> search -> select card does NOT arm a placement ghost.** Verified twice: after closing with Tab or X, clicking ground just walks.
-- **Plan mode (`E`) DOES place blueprints into the world.** Select the chip at the bottom-left (Crude Workbench ~152,968; Flooring ~290,968), click ground, exit with Escape. Blue flooring tiles + a translucent workbench ghost persist in the world (`shots/110_world.jpg`).
-- Clicking those committed ghosts does nothing, and RMB-dropping a log next to one does nothing. **Delivery/build gesture still unknown.**
-
-### Known recipes (read from the in-game recipe bar)
-- Crude Workbench = 2 Log + 2 Stick
-- Crude Axe = Workbench + 1 Rock + 1 Stick (must be crafted AT a workbench)
-
-### Stage 1 objectives (Academy)
-My First Forestry: chop 3 trees, dig 3 soil, plant 3 seeds.
-- Chopping: DONE (TreeStump 70 -> 73 with a Rock).
-- Digging: click ground while holding a Stick -> `state=Shovel`.
-- Planting: clicking ground with a TreeSeed in hand does nothing. Unknown gesture.
-
-### Build UI clarified (`shots/113_buildbtn.jpg`)
-- Clicking the HUD blue-grid button at full-frame (172,1035) opens the **Structure Blueprints** editor; hovering that button shows the tooltip **"[E] = Structure Blueprints"** (so the button and the `E` key are the same mode).
-- In that editor: placed Flooring appears as **solid blue tiles**, while the Crude Workbench appears **translucent** and a bottom-right panel lists its ingredients **Log x2 / Stick x2**. Reading: a ghost is a pending build order that waits for materials; solid = built.
-- Bottom-left card stack in that editor: Crude Workbench (green = selected), Flooring, second workbench variant.
+- **2026-12-06** — built `autonauts_mcp` (screen/input MCP server) and `drive.py`; created the Settlement
+  world `Koloxlo`; drove the intro by screenshots; committed and pushed to `yellowbandit/Autonauts`.
+- **2026-12-06 (later)** — moved to memory reading: Mono harness, then the injected C# bridge; got
+  `State`/`NearP`/`Fields` working; fixed the null-exception-pointer crash; `FollowPlayer`.
+- **2026-12-07** — autonomous actor layer (`bot/act.py`) picking up sticks with no screenshots; camera
+  drift bug traced to a stale camera name and fixed in `GameCam()`.
+- **2026-12-07 (later)** — read the whole reference library (`Reference/autonauts/`), wrote
+  `COMPREHENSION.md` (8 sections, `file:line` citations), added `bot/preconditions.py`, `bot/gamedata.py`,
+  `PLAN-next.md`; moved 79 probes into `probes/` with `run_probe.py`; `shots/` untracked and 5 `[V]`
+  screenshots kept under `docs/shots/`.
